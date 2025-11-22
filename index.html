@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Paper Splitter Visualizer</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --panel-w: 300px
+    }
+
+    html,
+    body {
+      height: 100%
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      box-sizing: border-box;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      display: flex;
+      gap: 18px;
+      background: #f6f7f9;
+      color: #111;
+    }
+
+    #controls {
+      width: var(--panel-w);
+      background: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      box-shadow: 0 8px 22px rgba(12, 20, 28, .06);
+      display: flex;
+      flex-direction: column;
+    }
+
+    h3 {
+      margin: 0 0 8px 0;
+      font-size: 15px
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #333
+    }
+
+    input[type=number],
+    select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 6px;
+      box-sizing: border-box;
+      border: 1px solid #e6ebef;
+      border-radius: 8px;
+      background: #fff
+    }
+
+    button {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #eee;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: #555;
+      color: #fff;
+      border-color: #333;
+    }
+
+    #canvasWrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 520px
+    }
+
+    #paperCanvas {
+      background: #fff;
+      border: 1px solid #e6eaee;
+      box-shadow: 0 8px 28px rgba(12, 20, 28, .06)
+    }
+
+    .dim-info {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #444
+    }
+
+    .row {
+      display: flex;
+      gap: 8px
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px
+    }
+
+    .mode-section {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .mode-section.active {
+      display: block;
+    }
+
+    .mode-toggle {
+      display: flex;
+      width: 100%;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #ccc;
+    }
+
+    .mode-toggle button {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      border: none;
+      background: #ddd;
+    }
+
+    .mode-toggle button.active {
+      background: #555;
+      color: #fff;
+    }
+
+    .mode-toggle button:not(:last-child) {
+      border-right: 1px solid #ccc;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="controls">
+    <h3>Paper Splitter</h3>
+    <label>Paper Size
+      <div class="toggle-group">
+        <button id="paperPortrait" class="active">Portrait</button>
+        <button id="paperLandscapeBtn">Landscape</button>
+      </div>
+      <select id="paperPreset">
+        <option value="a4">A4 (210 × 297)</option>
+        <option value="a3">A3 (297 × 420)</option>
+        <option value="a2">A2 (420 × 594)</option>
+        <option value="70x100">70 × 100 cm</option>
+        <option value="custom">Custom</option>
+      </select>
+    </label>
+
+    <div class="row">
+      <div style="flex:1">
+        <label>Paper Width (mm)
+          <input type="number" id="paperWidth" value="210" min="1" />
+        </label>
+      </div>
+      <div style="width:10px"></div>
+      <div style="flex:1">
+        <label>Paper Height (mm)
+          <input type="number" id="paperHeight" value="297" min="1" />
+        </label>
+      </div>
+    </div>
+
+    <div class="mode-toggle">
+      <button id="blockModeBtn" class="active">Block Size Mode</button>
+      <button id="splitModeBtn">Split Mode</button>
+    </div>
+
+    <div id="blockMode" class="mode-section active">
+      <label>Block Size Preset
+        <div class="toggle-group">
+          <button id="blockPortrait" class="active">Portrait</button>
+          <button id="blockLandscapeBtn">Landscape</button>
+        </div>
+        <select id="blockPreset">
+          <option value="a4">A4 (210 × 297)</option>
+          <option value="a5">A5 (148 × 210)</option>
+          <option value="a6">A6 (105 × 148)</option>
+          <option value="a7">A7 (74 × 105)</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <div style="flex:1">
+          <label>Block Width (mm)
+            <input type="number" id="blockWInput" value="30" min="0.1" step="0.1" />
+          </label>
+        </div>
+        <div style="width:10px"></div>
+        <div style="flex:1">
+          <label>Block Height (mm)
+            <input type="number" id="blockHInput" value="40" min="0.1" step="0.1" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div id="splitMode" class="mode-section">
+      <div class="row">
+        <div style="flex:1">
+          <label>Horizontal Splits
+            <input type="number" id="splitH" value="2" min="1" />
+          </label>
+        </div>
+        <div style="width:10px"></div>
+        <div style="flex:1">
+          <label>Vertical Splits
+            <input type="number" id="splitV" value="3" min="1" />
+          </label>
+        </div>
+      </div>
+
+      <label>Margin between blocks (mm)
+        <input type="number" id="margin" value="0" min="0" step="0.1" />
+      </label>
+    </div>
+
+    <div class="dim-info" id="info">—</div>
+  </div>
+
+  <div id="canvasWrapper">
+    <canvas id="paperCanvas" width="820" height="820"></canvas>
+  </div>
+
+  <script>
+    function toNum(v, fallback = 0) {
+      const n = parseFloat(v); return Number.isFinite(n) ? n : fallback
+    }
+
+    function setPaperPreset(preset) {
+      const w = document.getElementById('paperWidth'), h = document.getElementById('paperHeight');
+
+      if (preset === 'a4') {
+        w.value = 210; h.value = 297
+      } else if (preset === 'a3') {
+        w.value = 297; h.value = 420
+      } else if (preset === 'a2') {
+        w.value = 420; h.value = 594
+      } else if (preset === '70x100') {
+        w.value = 700; h.value = 1000
+      }
+
+      const custom = preset === 'custom'; w.disabled = !custom; h.disabled = !custom
+    }
+
+    function setBlockPreset(preset) {
+      const bw = document.getElementById('blockWInput'), bh = document.getElementById('blockHInput');
+
+      if (preset === 'a4') {
+        bw.value = 210; bh.value = 297
+      } else if (preset === 'a5') {
+        bw.value = 148; bh.value = 210
+      } else if (preset === 'a6') {
+        bw.value = 105; bh.value = 148
+      } else if (preset === 'a7') {
+        bw.value = 74; bh.value = 105
+      }
+
+      const custom = preset === 'custom';
+
+      bw.disabled = !custom
+      bh.disabled = !custom
+    }
+
+    function clampBlockToPaper(pw, ph) {
+      const bw = document.getElementById('blockWInput'), bh = document.getElementById('blockHInput');
+
+      if (toNum(bw.value) > pw) bw.value = pw
+      if (toNum(bh.value) > ph) bh.value = ph
+    }
+
+    function draw() {
+      const pw = Math.max(0.001, toNum(document.getElementById('paperWidth').value, 210));
+      const ph = Math.max(0.001, toNum(document.getElementById('paperHeight').value, 297));
+
+      clampBlockToPaper(pw, ph);
+
+      const splitH = Math.max(1, parseInt(document.getElementById('splitH').value) || 1);
+      const splitV = Math.max(1, parseInt(document.getElementById('splitV').value) || 1);
+      const useBlock = document.getElementById('blockMode').classList.contains('active');
+      const blockWInput = Math.max(0.001, toNum(document.getElementById('blockWInput').value, 30));
+      const blockHInput = Math.max(0.001, toNum(document.getElementById('blockHInput').value, 40));
+      const margin = Math.max(0, toNum(document.getElementById('margin').value, 0));
+      const canvas = document.getElementById('paperCanvas'); const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const scale = Math.min(canvas.width / pw, canvas.height / ph);
+      const paperWpx = pw * scale; const paperHpx = ph * scale;
+      const offX = (canvas.width - paperWpx) / 2; const offY = (canvas.height - paperHpx) / 2;
+
+      ctx.fillStyle = '#fff'
+      ctx.strokeStyle = '#222'
+      ctx.lineWidth = 2
+      ctx.fillRect(offX, offY, paperWpx, paperHpx)
+      ctx.strokeRect(offX + 0.5, offY + 0.5, paperWpx - 1, paperHpx - 1)
+
+      let hCount = splitH, vCount = splitV, blockW = 0, blockH = 0, edgeMarginX = 0, edgeMarginY = 0;
+
+      if (useBlock) {
+        hCount = Math.max(1, Math.floor((pw + margin) / (blockWInput + margin)));
+        vCount = Math.max(1, Math.floor((ph + margin) / (blockHInput + margin))); blockW = blockWInput; blockH = blockHInput;
+        const usedW = hCount * blockW + Math.max(0, hCount - 1) * margin;
+        const usedH = vCount * blockH + Math.max(0, vCount - 1) * margin;
+        edgeMarginX = Math.max(0, (pw - usedW) / 2); edgeMarginY = Math.max(0, (ph - usedH) / 2)
+      } else {
+        const totalMarginH = margin * (splitH - 1), totalMarginV = margin * (splitV - 1);
+        blockW = (pw - totalMarginH) / splitH; blockH = (ph - totalMarginV) / splitV; edgeMarginX = 0; edgeMarginY = 0; hCount = splitH; vCount = splitV
+      }
+      ctx.lineWidth = 1; ctx.strokeStyle = '#444'; ctx.fillStyle = 'rgba(100,150,250,0.15)';
+      for (let j = 0; j < vCount; j++) {
+        for (let i = 0; i < hCount; i++) {
+          const x_mm = edgeMarginX + i * (blockW + margin), y_mm = edgeMarginY + j * (blockH + margin);
+          const x = offX + x_mm * scale, y = offY + y_mm * scale;
+          ctx.fillRect(x, y, blockW * scale, blockH * scale);
+          ctx.strokeRect(x + 0.5, y + 0.5, Math.max(1, blockW * scale - 1), Math.max(1, blockH * scale - 1))
+        }
+      }
+      document.getElementById('info').textContent = `Blocks: ${hCount} × ${vCount} — block: ${blockW.toFixed(2)} × ${blockH.toFixed(2)} mm — edge margins: ${edgeMarginX.toFixed(2)} × ${edgeMarginY.toFixed(2)} mm`
+    }
+    function attachEvents() {
+      const inputs = ['paperWidth', 'paperHeight', 'splitH', 'splitV', 'margin', 'blockWInput', 'blockHInput'];
+      inputs.forEach(id => {const el = document.getElementById(id); if (!el) return; el.addEventListener('input', draw)});
+      document.getElementById('paperPreset').addEventListener('change', e => {setPaperPreset(e.target.value); draw()});
+      document.getElementById('blockPreset').addEventListener('change', e => {setBlockPreset(e.target.value); draw()});
+      document.getElementById('paperWidth').addEventListener('input', () => {clampBlockToPaper(toNum(document.getElementById('paperWidth').value), toNum(document.getElementById('paperHeight').value)); draw()});
+      document.getElementById('paperHeight').addEventListener('input', () => {clampBlockToPaper(toNum(document.getElementById('paperWidth').value), toNum(document.getElementById('paperHeight').value)); draw()});
+    }
+    function toggleOrientation(wId, hId, portraitBtn, landscapeBtn) {
+      const w = document.getElementById(wId), h = document.getElementById(hId);
+      document.getElementById(portraitBtn).addEventListener('click', () => {
+        document.getElementById(portraitBtn).classList.add('active');
+        document.getElementById(landscapeBtn).classList.remove('active');
+        if (parseFloat(w.value) > parseFloat(h.value)) {const t = w.value; w.value = h.value; h.value = t;}
+        draw();
+      });
+      document.getElementById(landscapeBtn).addEventListener('click', () => {
+        document.getElementById(landscapeBtn).classList.add('active');
+        document.getElementById(portraitBtn).classList.remove('active');
+        if (parseFloat(w.value) < parseFloat(h.value)) {const t = w.value; w.value = h.value; h.value = t;}
+        draw();
+      });
+      if (parseFloat(w.value) > parseFloat(h.value) && document.getElementById(landscapeBtn).classList.contains('active')) {
+        const t = w.value; w.value = h.value; h.value = t; draw();
+      }
+    }
+    function toggleMode() {
+      document.getElementById('blockModeBtn').addEventListener('click', () => {
+        document.getElementById('blockMode').classList.add('active');
+        document.getElementById('splitMode').classList.remove('active');
+        document.getElementById('blockModeBtn').classList.add('active');
+        document.getElementById('splitModeBtn').classList.remove('active');
+        draw();
+      });
+
+      document.getElementById('splitModeBtn').addEventListener('click', () => {
+        document.getElementById('splitMode').classList.add('active');
+        document.getElementById('blockMode').classList.remove('active');
+        document.getElementById('splitModeBtn').classList.add('active');
+        document.getElementById('blockModeBtn').classList.remove('active');
+        draw();
+      });
+    }
+
+    setPaperPreset(document.getElementById('paperPreset').value);
+    setBlockPreset(document.getElementById('blockPreset').value);
+    attachEvents();
+    toggleOrientation('paperWidth', 'paperHeight', 'paperPortrait', 'paperLandscapeBtn');
+    toggleOrientation('blockWInput', 'blockHInput', 'blockPortrait', 'blockLandscapeBtn');
+    toggleMode();
+    draw();
+  </script>
+</body>
+
+</html>
